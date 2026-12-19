@@ -1,0 +1,212 @@
+{
+  "_schema": "code-suite-handoff v1",
+  "_note": "写书的事实底，非逐字引用源。book 引用该 tag 的终态文件(带 source=)；此清单供作者对账建造顺序。",
+  "project": "fde-chaos-rollback",
+  "tag": "v0.1.0-20261219",
+  "stack": "python",
+  "gate_proof": {
+    "tag": "v0.1.0-20261219",
+    "checked_at": "2026-12-19T15:30:19+00:00",
+    "verified": true,
+    "all_green": true,
+    "method": "gate.py --all",
+    "gate_command": "D:\\qiand-life\\1-projects\\xr-code-suite\\scripts\\gate.py -p fde-chaos-rollback"
+  },
+  "function_tree": [
+    {
+      "fn_id": "M01.F01.I01",
+      "name": "分层故障清单",
+      "type": "接口",
+      "status": "已上线"
+    },
+    {
+      "fn_id": "M01.F01.I02",
+      "name": "注入演练与恢复耗时读数",
+      "type": "接口",
+      "status": "已上线"
+    },
+    {
+      "fn_id": "M02.F01.I01",
+      "name": "三层回滚剧本",
+      "type": "接口",
+      "status": "已上线"
+    },
+    {
+      "fn_id": "M02.F01.I02",
+      "name": "回滚演练成功率与数据丢失读数",
+      "type": "接口",
+      "status": "已上线"
+    },
+    {
+      "fn_id": "M03.F01.I01",
+      "name": "降级策略表与熔断器配置",
+      "type": "接口",
+      "status": "已上线"
+    },
+    {
+      "fn_id": "M03.F01.I02",
+      "name": "过载错误率与恢复曲线读数",
+      "type": "接口",
+      "status": "已上线"
+    },
+    {
+      "fn_id": "M04.F01.I01",
+      "name": "复盘模板与完整样例",
+      "type": "接口",
+      "status": "已上线"
+    },
+    {
+      "fn_id": "M04.F01.I02",
+      "name": "行动项转回归用例与执行读数",
+      "type": "接口",
+      "status": "已上线"
+    },
+    {
+      "fn_id": "M05.F01.I01",
+      "name": "Runbook 与考核题库",
+      "type": "接口",
+      "status": "已上线"
+    },
+    {
+      "fn_id": "M05.F01.I02",
+      "name": "受训 owner 独立排障读数",
+      "type": "接口",
+      "status": "已上线"
+    }
+  ],
+  "trace": [
+    {
+      "fn_id": "M01.F01.I01",
+      "tests": [
+        "tests/test_ch22_faults.py::test_fault_catalog_is_layered_and_complete"
+      ]
+    },
+    {
+      "fn_id": "M01.F01.I02",
+      "tests": [
+        "tests/test_ch22_faults.py::test_every_fault_detected_and_recovered",
+        "tests/test_ch22_faults.py::test_layer_summary_and_execution_script_metadata",
+        "tests/test_ch22_faults.py::test_fault_report_is_deterministic"
+      ]
+    },
+    {
+      "fn_id": "M02.F01.I01",
+      "tests": [
+        "tests/test_ch23_rollback.py::test_three_layer_rollback_playbooks",
+        "tests/test_ch23_rollback.py::test_rollback_drills_list_matches_playbooks"
+      ]
+    },
+    {
+      "fn_id": "M02.F01.I02",
+      "tests": [
+        "tests/test_ch23_rollback.py::test_rollback_drills_all_succeed_without_data_loss",
+        "tests/test_ch23_rollback.py::test_layer_recovery_times",
+        "tests/test_ch23_rollback.py::test_rollback_report_is_deterministic"
+      ]
+    },
+    {
+      "fn_id": "M03.F01.I01",
+      "tests": [
+        "tests/test_ch24_resilience.py::test_degrade_strategy_table_and_breaker_config"
+      ]
+    },
+    {
+      "fn_id": "M03.F01.I02",
+      "tests": [
+        "tests/test_ch24_resilience.py::test_overload_error_rates_with_and_without_protection",
+        "tests/test_ch24_resilience.py::test_recovery_curve_and_recovery_time",
+        "tests/test_ch24_resilience.py::test_breaker_state_transitions_are_deterministic"
+      ]
+    },
+    {
+      "fn_id": "M04.F01.I01",
+      "tests": [
+        "tests/test_ch25_postmortem.py::test_review_template_sections",
+        "tests/test_ch25_postmortem.py::test_sample_postmortem_is_complete"
+      ]
+    },
+    {
+      "fn_id": "M04.F01.I02",
+      "tests": [
+        "tests/test_ch25_postmortem.py::test_action_item_to_test_conversion_rate",
+        "tests/test_ch25_postmortem.py::test_regression_cases_execute_and_pass"
+      ]
+    },
+    {
+      "fn_id": "M05.F01.I01",
+      "tests": [
+        "tests/test_ch26_runbook.py::test_runbook_covers_daily_troubleshooting_and_escalation",
+        "tests/test_ch26_runbook.py::test_exam_questions_are_ten_with_valid_refs"
+      ]
+    },
+    {
+      "fn_id": "M05.F01.I02",
+      "tests": [
+        "tests/test_ch26_runbook.py::test_trained_owners_independent_troubleshooting_pass_rate",
+        "tests/test_ch26_runbook.py::test_drills_reference_fault_catalog"
+      ]
+    }
+  ],
+  "source_index": [
+    {
+      "fn_id": "M01.F01.I01",
+      "source_paths": [
+        "src\\fde_chaos_rollback\\faults.py"
+      ]
+    },
+    {
+      "fn_id": "M01.F01.I02",
+      "source_paths": [
+        "src\\fde_chaos_rollback\\faults.py"
+      ]
+    },
+    {
+      "fn_id": "M02.F01.I01",
+      "source_paths": [
+        "src\\fde_chaos_rollback\\rollback.py"
+      ]
+    },
+    {
+      "fn_id": "M02.F01.I02",
+      "source_paths": [
+        "src\\fde_chaos_rollback\\rollback.py"
+      ]
+    },
+    {
+      "fn_id": "M03.F01.I01",
+      "source_paths": [
+        "src\\fde_chaos_rollback\\resilience.py"
+      ]
+    },
+    {
+      "fn_id": "M03.F01.I02",
+      "source_paths": [
+        "src\\fde_chaos_rollback\\resilience.py"
+      ]
+    },
+    {
+      "fn_id": "M04.F01.I01",
+      "source_paths": [
+        "src\\fde_chaos_rollback\\postmortem.py"
+      ]
+    },
+    {
+      "fn_id": "M04.F01.I02",
+      "source_paths": [
+        "src\\fde_chaos_rollback\\postmortem.py"
+      ]
+    },
+    {
+      "fn_id": "M05.F01.I01",
+      "source_paths": [
+        "src\\fde_chaos_rollback\\runbook.py"
+      ]
+    },
+    {
+      "fn_id": "M05.F01.I02",
+      "source_paths": [
+        "src\\fde_chaos_rollback\\runbook.py"
+      ]
+    }
+  ]
+}
