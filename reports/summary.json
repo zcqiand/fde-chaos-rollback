@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "repo": "fde-chaos-rollback",
+  "title": "故障注入与回滚演练实验台",
+  "chapters_served": [
+    "第 22-26 章"
+  ],
+  "synthetic_data": true,
+  "seed": 20261219,
+  "generated_by": "python scripts/make_reports.py",
+  "chapters": [
+    {
+      "chapter": "ch22",
+      "title": "故障注入清单",
+      "report": "reports/ch22-fault-catalog.json",
+      "headline": {
+        "faults": 10,
+        "detected": 10,
+        "recovered": 10,
+        "mean_recovery_time_s": 11.0,
+        "max_recovery_time_s": 20
+      }
+    },
+    {
+      "chapter": "ch23",
+      "title": "回滚演练",
+      "report": "reports/ch23-rollback.json",
+      "headline": {
+        "drills": 9,
+        "succeeded": 9,
+        "success_rate": 1.0,
+        "mean_recovery_time_s": 24.0,
+        "max_recovery_time_s": 30
+      }
+    },
+    {
+      "chapter": "ch24",
+      "title": "降级与熔断",
+      "report": "reports/ch24-resilience.json",
+      "headline": {
+        "overload_error_rate_without": 0.733333,
+        "overload_error_rate_with": 0.175,
+        "breaker_trips": 3,
+        "recovery_requests_to_baseline": 22
+      }
+    },
+    {
+      "chapter": "ch25",
+      "title": "事故复盘",
+      "report": "reports/ch25-postmortem.json",
+      "headline": {
+        "action_items": 8,
+        "converted_to_cases": 6,
+        "conversion_rate": 0.75,
+        "regression_cases_passed": 6,
+        "regression_cases_total": 6
+      }
+    },
+    {
+      "chapter": "ch26",
+      "title": "runbook 与受训 owner",
+      "report": "reports/ch26-runbook.json",
+      "headline": {
+        "owners": 3,
+        "independent_pass": 2,
+        "independent_pass_rate": 0.666667,
+        "exam_pass_rate": 0.666667,
+        "drill_pass_rate": 0.666667
+      }
+    }
+  ]
+}

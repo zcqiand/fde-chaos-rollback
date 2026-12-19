@@ -1,0 +1,267 @@
+{
+  "chapter": "ch23",
+  "title": "回滚演练",
+  "synthetic_data": true,
+  "seed": 20261219,
+  "playbooks": [
+    {
+      "script_id": "RB-DATA",
+      "layer": "data",
+      "title": "数据层回滚剧本（备份快照恢复）",
+      "steps": [
+        "冻结写入并记录当前行数",
+        "校验备份 manifest 与快照 sha256",
+        "从 backup/data 恢复 orders.jsonl 与 snapshot.json",
+        "核对恢复后行数 240 与 sha256 一致",
+        "解除写入冻结并复核健康检查"
+      ],
+      "time_model": {
+        "detect_s": 8,
+        "apply_s": 15,
+        "verify_s": 7,
+        "total_s": 30
+      }
+    },
+    {
+      "script_id": "RB-CONFIG",
+      "layer": "config",
+      "title": "配置层回滚剧本（上一版配置备份替换）",
+      "steps": [
+        "读取 config/service.json 当前版本",
+        "从备份额取上一版合法配置并校验 schema",
+        "原子替换配置文件",
+        "复核 degrade_mode 与熔断阈值取值合法"
+      ],
+      "time_model": {
+        "detect_s": 4,
+        "apply_s": 5,
+        "verify_s": 4,
+        "total_s": 13
+      }
+    },
+    {
+      "script_id": "RB-MODEL",
+      "layer": "model",
+      "title": "模型层回滚剧本（注册表版本回切）",
+      "steps": [
+        "暂停新请求路由到当前模型版本",
+        "从备份恢复 models/registry.json 与产物文件",
+        "校验产物 sha256 与注册表记录一致",
+        "确认 active 版本等于配置 model_version",
+        "灰度探测 5 条请求通过后恢复全量路由"
+      ],
+      "time_model": {
+        "detect_s": 5,
+        "apply_s": 18,
+        "verify_s": 6,
+        "total_s": 29
+      }
+    }
+  ],
+  "checkpoint": {
+    "rows": 240,
+    "backup_manifest": "backup/manifest.json",
+    "snapshot_path": "data/snapshot.json"
+  },
+  "drills": [
+    {
+      "drill_id": "RBK-01",
+      "layer": "data",
+      "rollback_script": "RB-DATA",
+      "fault_title": "数据快照校验不一致",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "data_integrity"
+      ],
+      "detected_broken": true,
+      "rollback_applied": true,
+      "verified_healthy": true,
+      "success": true,
+      "rows_before": 240,
+      "rows_after": 240,
+      "data_loss_rows": 0,
+      "recovery_time_s": 30
+    },
+    {
+      "drill_id": "RBK-02",
+      "layer": "data",
+      "rollback_script": "RB-DATA",
+      "fault_title": "数据半写丢行（239/240）",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "data_integrity"
+      ],
+      "detected_broken": true,
+      "rollback_applied": true,
+      "verified_healthy": true,
+      "success": true,
+      "rows_before": 240,
+      "rows_after": 240,
+      "data_loss_rows": 0,
+      "recovery_time_s": 30
+    },
+    {
+      "drill_id": "RBK-03",
+      "layer": "data",
+      "rollback_script": "RB-DATA",
+      "fault_title": "数据多写脏行（241/240）",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "data_integrity"
+      ],
+      "detected_broken": true,
+      "rollback_applied": true,
+      "verified_healthy": true,
+      "success": true,
+      "rows_before": 240,
+      "rows_after": 240,
+      "data_loss_rows": 0,
+      "recovery_time_s": 30
+    },
+    {
+      "drill_id": "RBK-04",
+      "layer": "config",
+      "rollback_script": "RB-CONFIG",
+      "fault_title": "配置文件截断损坏",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "config_readable",
+        "config_valid",
+        "key_present",
+        "model_registry_ok"
+      ],
+      "detected_broken": true,
+      "rollback_applied": true,
+      "verified_healthy": true,
+      "success": true,
+      "rows_before": 240,
+      "rows_after": 240,
+      "data_loss_rows": 0,
+      "recovery_time_s": 13
+    },
+    {
+      "drill_id": "RBK-05",
+      "layer": "config",
+      "rollback_script": "RB-CONFIG",
+      "fault_title": "开关与熔断阈值误配",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "config_valid"
+      ],
+      "detected_broken": true,
+      "rollback_applied": true,
+      "verified_healthy": true,
+      "success": true,
+      "rows_before": 240,
+      "rows_after": 240,
+      "data_loss_rows": 0,
+      "recovery_time_s": 13
+    },
+    {
+      "drill_id": "RBK-06",
+      "layer": "config",
+      "rollback_script": "RB-CONFIG",
+      "fault_title": "密钥引用缺失",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "key_present"
+      ],
+      "detected_broken": true,
+      "rollback_applied": true,
+      "verified_healthy": true,
+      "success": true,
+      "rows_before": 240,
+      "rows_after": 240,
+      "data_loss_rows": 0,
+      "recovery_time_s": 13
+    },
+    {
+      "drill_id": "RBK-07",
+      "layer": "model",
+      "rollback_script": "RB-MODEL",
+      "fault_title": "模型版本与配置不一致",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "model_registry_ok"
+      ],
+      "detected_broken": true,
+      "rollback_applied": true,
+      "verified_healthy": true,
+      "success": true,
+      "rows_before": 240,
+      "rows_after": 240,
+      "data_loss_rows": 0,
+      "recovery_time_s": 29
+    },
+    {
+      "drill_id": "RBK-08",
+      "layer": "model",
+      "rollback_script": "RB-MODEL",
+      "fault_title": "模型产物缺失",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "model_registry_ok"
+      ],
+      "detected_broken": true,
+      "rollback_applied": true,
+      "verified_healthy": true,
+      "success": true,
+      "rows_before": 240,
+      "rows_after": 240,
+      "data_loss_rows": 0,
+      "recovery_time_s": 29
+    },
+    {
+      "drill_id": "RBK-09",
+      "layer": "model",
+      "rollback_script": "RB-MODEL",
+      "fault_title": "模型产物哈希被篡改",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "model_registry_ok"
+      ],
+      "detected_broken": true,
+      "rollback_applied": true,
+      "verified_healthy": true,
+      "success": true,
+      "rows_before": 240,
+      "rows_after": 240,
+      "data_loss_rows": 0,
+      "recovery_time_s": 29
+    }
+  ],
+  "summary": {
+    "drills": 9,
+    "succeeded": 9,
+    "success_rate": 1.0,
+    "rpo_rows": 0,
+    "layer_summary": [
+      {
+        "layer": "data",
+        "drills": 3,
+        "succeeded": 3,
+        "success_rate": 1.0,
+        "mean_recovery_time_s": 30.0
+      },
+      {
+        "layer": "config",
+        "drills": 3,
+        "succeeded": 3,
+        "success_rate": 1.0,
+        "mean_recovery_time_s": 13.0
+      },
+      {
+        "layer": "model",
+        "drills": 3,
+        "succeeded": 3,
+        "success_rate": 1.0,
+        "mean_recovery_time_s": 29.0
+      }
+    ],
+    "total_recovery_time_s": 216,
+    "mean_recovery_time_s": 24.0,
+    "min_recovery_time_s": 13,
+    "max_recovery_time_s": 30,
+    "time_model": "确定性步骤耗时模型（detect_s + apply_s + verify_s，非墙钟测量）"
+  }
+}

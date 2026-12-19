@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "version_lock": {
+    "python": ">=3.10",
+    "pytest": "9.2.0",
+    "ruff": "0.15.21",
+    "mypy": "1.20.2"
+  },
+  "runtime_dependencies": [],
+  "dev_dependencies": {
+    "pytest": "9.2.0"
+  },
+  "note": "纯标准库（json/hashlib/pathlib/tempfile/dataclasses）。故障注入、回滚、降级熔断、复盘与 runbook 全部对本地合成临时工作区/内存确定性执行；恢复耗时为确定性步骤耗时模型（非墙钟）。无 Docker、无外部服务。"
+}

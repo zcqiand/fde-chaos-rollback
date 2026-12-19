@@ -1,0 +1,2 @@
+# 运行期零第三方依赖；仅测试需要 pytest（版本与 version-lock.json 一致）
+pytest==9.2.0

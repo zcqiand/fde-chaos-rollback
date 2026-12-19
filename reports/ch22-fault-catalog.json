@@ -1,0 +1,312 @@
+{
+  "chapter": "ch22",
+  "title": "故障注入清单",
+  "synthetic_data": true,
+  "seed": 20261219,
+  "faults": [
+    {
+      "fault_id": "FI-01",
+      "layer": "runtime",
+      "title": "worker 进程异常退出",
+      "description": "模拟 worker 进程崩溃退出并遗留 2 条待重放 inflight 任务",
+      "target": "run/crash.flag + run/inflight.json",
+      "expected_signal": "no_crash_marker",
+      "recovery_procedure": "重启 worker：清理 crash 标记，把 inflight 任务重放到 replayed.log",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "no_crash_marker"
+      ],
+      "detected": true,
+      "recovered": true,
+      "rows_after": 240,
+      "recovery_time_s": 9,
+      "recovery_steps": {
+        "detect_s": 2,
+        "isolate_s": 2,
+        "restore_s": 3,
+        "verify_s": 2
+      }
+    },
+    {
+      "fault_id": "FI-02",
+      "layer": "runtime",
+      "title": "残余锁文件阻塞重启",
+      "description": "上一实例异常退出遗留 run/worker.lock，新实例启动被拒",
+      "target": "run/worker.lock",
+      "expected_signal": "no_stale_lock",
+      "recovery_procedure": "确认无存活进程后删除残余锁文件并重启",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "no_stale_lock"
+      ],
+      "detected": true,
+      "recovered": true,
+      "rows_after": 240,
+      "recovery_time_s": 4,
+      "recovery_steps": {
+        "detect_s": 1,
+        "isolate_s": 1,
+        "restore_s": 1,
+        "verify_s": 1
+      }
+    },
+    {
+      "fault_id": "FI-03",
+      "layer": "filesystem",
+      "title": "磁盘配额写满",
+      "description": "工作区剩余配额为 0，写入请求全部失败",
+      "target": "run/quota.flag",
+      "expected_signal": "quota_available",
+      "recovery_procedure": "清理配额阈值标记并扩容释放空间",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "quota_available"
+      ],
+      "detected": true,
+      "recovered": true,
+      "rows_after": 240,
+      "recovery_time_s": 5,
+      "recovery_steps": {
+        "detect_s": 1,
+        "isolate_s": 1,
+        "restore_s": 2,
+        "verify_s": 1
+      }
+    },
+    {
+      "fault_id": "FI-04",
+      "layer": "filesystem",
+      "title": "配置文件被截断",
+      "description": "config/service.json 写到一半被截断为非法 JSON",
+      "target": "config/service.json",
+      "expected_signal": "config_readable",
+      "recovery_procedure": "从备份恢复上一版配置文件（RB-CONFIG）",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "config_readable",
+        "config_valid",
+        "key_present",
+        "model_registry_ok"
+      ],
+      "detected": true,
+      "recovered": true,
+      "rows_after": 240,
+      "recovery_time_s": 6,
+      "recovery_steps": {
+        "detect_s": 2,
+        "isolate_s": 1,
+        "restore_s": 2,
+        "verify_s": 1
+      }
+    },
+    {
+      "fault_id": "FI-05",
+      "layer": "data",
+      "title": "数据快照校验不一致",
+      "description": "snapshot.json 行数与哈希被篡改为与 orders.jsonl 不符",
+      "target": "data/snapshot.json",
+      "expected_signal": "data_integrity",
+      "recovery_procedure": "执行数据层回滚（RB-DATA）：从备份恢复数据与快照",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "data_integrity"
+      ],
+      "detected": true,
+      "recovered": true,
+      "rows_after": 240,
+      "recovery_time_s": 20,
+      "recovery_steps": {
+        "detect_s": 3,
+        "isolate_s": 3,
+        "restore_s": 10,
+        "verify_s": 4
+      }
+    },
+    {
+      "fault_id": "FI-06",
+      "layer": "data",
+      "title": "数据半写丢行",
+      "description": "orders.jsonl 末行被截断，行数 240 -> 239 且哈希不符",
+      "target": "data/orders.jsonl",
+      "expected_signal": "data_integrity",
+      "recovery_procedure": "执行数据层回滚（RB-DATA）：从备份恢复并核对 240 行",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "data_integrity"
+      ],
+      "detected": true,
+      "recovered": true,
+      "rows_after": 240,
+      "recovery_time_s": 20,
+      "recovery_steps": {
+        "detect_s": 2,
+        "isolate_s": 3,
+        "restore_s": 11,
+        "verify_s": 4
+      }
+    },
+    {
+      "fault_id": "FI-07",
+      "layer": "config",
+      "title": "开关与熔断阈值误配",
+      "description": "degrade_mode 被改为 broken，熔断阈值被改为 1.8",
+      "target": "config/service.json#degrade_mode + breaker.failure_rate_threshold",
+      "expected_signal": "config_valid",
+      "recovery_procedure": "执行配置层回滚（RB-CONFIG）：恢复上一版合法配置",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "config_valid"
+      ],
+      "detected": true,
+      "recovered": true,
+      "rows_after": 240,
+      "recovery_time_s": 9,
+      "recovery_steps": {
+        "detect_s": 2,
+        "isolate_s": 2,
+        "restore_s": 3,
+        "verify_s": 2
+      }
+    },
+    {
+      "fault_id": "FI-08",
+      "layer": "config",
+      "title": "密钥引用缺失",
+      "description": "api_key_ref 被清空，鉴权失败（合成占位符）",
+      "target": "config/service.json#api_key_ref",
+      "expected_signal": "key_present",
+      "recovery_procedure": "执行配置层回滚（RB-CONFIG）：恢复 api_key_ref 占位引用",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "key_present"
+      ],
+      "detected": true,
+      "recovered": true,
+      "rows_after": 240,
+      "recovery_time_s": 5,
+      "recovery_steps": {
+        "detect_s": 1,
+        "isolate_s": 1,
+        "restore_s": 2,
+        "verify_s": 1
+      }
+    },
+    {
+      "fault_id": "FI-09",
+      "layer": "model",
+      "title": "模型版本与配置不一致",
+      "description": "模型注册表 active 被切到 m-9.9.9，与配置 model_version 不符",
+      "target": "models/registry.json#active",
+      "expected_signal": "model_registry_ok",
+      "recovery_procedure": "执行模型层回滚（RB-MODEL）：注册表与产物回到备份版本",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "model_registry_ok"
+      ],
+      "detected": true,
+      "recovered": true,
+      "rows_after": 240,
+      "recovery_time_s": 16,
+      "recovery_steps": {
+        "detect_s": 3,
+        "isolate_s": 2,
+        "restore_s": 8,
+        "verify_s": 3
+      }
+    },
+    {
+      "fault_id": "FI-10",
+      "layer": "model",
+      "title": "模型产物缺失",
+      "description": "模型产物文件 m-2.1.0.bin 被删除，加载失败",
+      "target": "models/artifacts/m-2.1.0.bin",
+      "expected_signal": "model_registry_ok",
+      "recovery_procedure": "执行模型层回滚（RB-MODEL）：从备份恢复产物并校验 sha256",
+      "baseline_healthy": true,
+      "broken_signals": [
+        "model_registry_ok"
+      ],
+      "detected": true,
+      "recovered": true,
+      "rows_after": 240,
+      "recovery_time_s": 16,
+      "recovery_steps": {
+        "detect_s": 2,
+        "isolate_s": 2,
+        "restore_s": 9,
+        "verify_s": 3
+      }
+    }
+  ],
+  "layers": [
+    {
+      "layer": "runtime",
+      "faults": 2,
+      "fault_ids": [
+        "FI-01",
+        "FI-02"
+      ],
+      "detected": 2,
+      "recovered": 2,
+      "mean_recovery_time_s": 6.5
+    },
+    {
+      "layer": "filesystem",
+      "faults": 2,
+      "fault_ids": [
+        "FI-03",
+        "FI-04"
+      ],
+      "detected": 2,
+      "recovered": 2,
+      "mean_recovery_time_s": 5.5
+    },
+    {
+      "layer": "data",
+      "faults": 2,
+      "fault_ids": [
+        "FI-05",
+        "FI-06"
+      ],
+      "detected": 2,
+      "recovered": 2,
+      "mean_recovery_time_s": 20.0
+    },
+    {
+      "layer": "config",
+      "faults": 2,
+      "fault_ids": [
+        "FI-07",
+        "FI-08"
+      ],
+      "detected": 2,
+      "recovered": 2,
+      "mean_recovery_time_s": 7.0
+    },
+    {
+      "layer": "model",
+      "faults": 2,
+      "fault_ids": [
+        "FI-09",
+        "FI-10"
+      ],
+      "detected": 2,
+      "recovered": 2,
+      "mean_recovery_time_s": 16.0
+    }
+  ],
+  "totals": {
+    "faults": 10,
+    "detected": 10,
+    "detection_rate": 1.0,
+    "recovered": 10,
+    "recovery_rate": 1.0,
+    "mean_recovery_time_s": 11.0,
+    "min_recovery_time_s": 4,
+    "max_recovery_time_s": 20,
+    "total_recovery_time_s": 110,
+    "time_model": "确定性步骤耗时模型（detect_s + isolate_s + restore_s + verify_s，非墙钟测量）"
+  },
+  "execution_script": "scripts/run_fault_drill.py（对本地临时工作区真实执行注入→检测→恢复→校验）",
+  "drill_workspace": "临时工作区（tempfile.TemporaryDirectory，每类故障独立副本，用完即清理）"
+}

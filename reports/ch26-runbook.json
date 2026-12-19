@@ -1,0 +1,410 @@
+{
+  "chapter": "ch26",
+  "title": "runbook 与受训 owner",
+  "synthetic_data": true,
+  "seed": 20261219,
+  "runbook": {
+    "title": "合成网关服务 runbook（日常操作 / 排障 / 升级路径）",
+    "synthetic": true,
+    "sections": [
+      {
+        "section_id": "R-01",
+        "category": "日常操作",
+        "title": "每日启动与健康检查",
+        "items": [
+          "核对健康检查 8 项：config_readable/config_valid/key_present/quota_available/no_stale_lock/model_registry_ok/data_integrity/no_crash_marker",
+          "任一 false 先按排障章节处置，禁止带病放量"
+        ]
+      },
+      {
+        "section_id": "R-02",
+        "category": "日常操作",
+        "title": "每日数据快照与行数核对",
+        "items": [
+          "核对 orders.jsonl 非空行数 = 240",
+          "核对 snapshot.json 的 sha256 与文件内容一致"
+        ]
+      },
+      {
+        "section_id": "R-03",
+        "category": "日常操作",
+        "title": "配置与模型版本一致性巡检",
+        "items": [
+          "比对 config model_version 与 models/registry.json active 版本",
+          "校验模型产物 sha256 与注册表记录一致"
+        ]
+      },
+      {
+        "section_id": "R-04",
+        "category": "排障",
+        "title": "配置/熔断/密钥/配额/锁类告警",
+        "items": [
+          "config_readable/config_valid/key_present 失败 -> 执行 RB-CONFIG 配置层回滚",
+          "quota_available/no_stale_lock 失败 -> 清理 quota 标记或过期锁文件后复核健康"
+        ]
+      },
+      {
+        "section_id": "R-05",
+        "category": "排障",
+        "title": "数据完整性告警",
+        "items": [
+          "data_integrity=false -> 核对行数与 sha256，执行 RB-DATA 数据层回滚",
+          "恢复后确认 240 行且 snapshot 哈希一致"
+        ]
+      },
+      {
+        "section_id": "R-06",
+        "category": "排障",
+        "title": "模型与产物告警",
+        "items": [
+          "model_registry_ok=false -> 核对 active 版本与产物 sha256，执行 RB-MODEL 模型层回滚",
+          "回滚后确认 active == config model_version"
+        ]
+      },
+      {
+        "section_id": "R-07",
+        "category": "升级路径",
+        "title": "分级升级矩阵与交接",
+        "items": [
+          "L1 值班 owner 15 分钟内响应；L2 平台值班 10 分钟；L3 研发 5 分钟；L4 事故指挥立即响应",
+          "每次升级必须附带 health 失败项、last_good 备份版本与已执行的回滚剧本编号"
+        ]
+      }
+    ],
+    "escalation": [
+      {
+        "level": "L1",
+        "trigger": "日常健康检查告警或单类故障",
+        "owner_role": "值班 owner",
+        "response_window": "15 分钟内响应",
+        "section_ref": "R-07"
+      },
+      {
+        "level": "L2",
+        "trigger": "L1 在窗口内未恢复或影响面扩大",
+        "owner_role": "平台值班工程师",
+        "response_window": "10 分钟内响应",
+        "section_ref": "R-07"
+      },
+      {
+        "level": "L3",
+        "trigger": "数据/模型层回滚失败或错误率持续超阈值",
+        "owner_role": "平台/模型研发",
+        "response_window": "5 分钟内响应",
+        "section_ref": "R-07"
+      },
+      {
+        "level": "L4",
+        "trigger": "涉及全量流量或合规风险",
+        "owner_role": "事故指挥（合成）",
+        "response_window": "立即响应",
+        "section_ref": "R-07"
+      }
+    ],
+    "troubleshooting_flows": [
+      {
+        "symptom": "health config_readable / config_valid / key_present 任一为 false",
+        "checks": [
+          "读 config/service.json 是否合法 JSON",
+          "核对 degrade_mode 与 breaker.failure_rate_threshold 取值",
+          "核对 api_key_ref 为合成占位符非空"
+        ],
+        "action": "执行配置层回滚 RB-CONFIG 后复核 health",
+        "rollback_ref": "RB-CONFIG",
+        "section_ref": "R-04"
+      },
+      {
+        "symptom": "health data_integrity=false（行数或 sha256 不符）",
+        "checks": [
+          "统计 orders.jsonl 非空行数",
+          "对比 snapshot.json rows 与 sha256"
+        ],
+        "action": "执行数据层回滚 RB-DATA 并核对 240 行",
+        "rollback_ref": "RB-DATA",
+        "section_ref": "R-05"
+      },
+      {
+        "symptom": "health model_registry_ok=false",
+        "checks": [
+          "核对 registry active 与 config model_version",
+          "校验 artifact sha256 与注册表记录"
+        ],
+        "action": "执行模型层回滚 RB-MODEL 后复核",
+        "rollback_ref": "RB-MODEL",
+        "section_ref": "R-06"
+      },
+      {
+        "symptom": "health quota_available 或 no_stale_lock 为 false",
+        "checks": [
+          "查看 run/quota.flag",
+          "查看 run/worker.lock"
+        ],
+        "action": "清理配额标记/残余锁后复核 health",
+        "rollback_ref": "—",
+        "section_ref": "R-04"
+      },
+      {
+        "symptom": "熔断器跳闸频繁或错误率持续高于基线",
+        "checks": [
+          "查看 CB-01 状态与 20 请求滑窗错误率",
+          "确认当前降级档位 DG-01..DG-05"
+        ],
+        "action": "按降级策略降级；仍不恢复则升级 L2",
+        "rollback_ref": "—",
+        "section_ref": "R-07"
+      }
+    ]
+  },
+  "exam": {
+    "questions": 10,
+    "pass_threshold": 8,
+    "categories": [
+      "日常操作",
+      "排障",
+      "升级路径"
+    ],
+    "questions_list": [
+      {
+        "question_id": "EX-01",
+        "category": "日常操作",
+        "difficulty": 0.2,
+        "prompt": "每日巡检必须核对的健康检查项有哪些？",
+        "expected_answer": "config_readable/config_valid/key_present/quota_available/no_stale_lock/model_registry_ok/data_integrity/no_crash_marker 共 8 项",
+        "runbook_ref": "R-01"
+      },
+      {
+        "question_id": "EX-02",
+        "category": "日常操作",
+        "difficulty": 0.25,
+        "prompt": "数据快照核对的两个指标是什么？",
+        "expected_answer": "orders.jsonl 非空行数 240 与 snapshot.json 的 sha256",
+        "runbook_ref": "R-02"
+      },
+      {
+        "question_id": "EX-03",
+        "category": "日常操作",
+        "difficulty": 0.3,
+        "prompt": "如何确认配置中的模型版本与模型注册表一致？",
+        "expected_answer": "比较 config model_version 与 registry active，并校验产物 sha256",
+        "runbook_ref": "R-03"
+      },
+      {
+        "question_id": "EX-04",
+        "category": "排障",
+        "difficulty": 0.45,
+        "prompt": "健康检查 config_valid=false 时第一步做什么？",
+        "expected_answer": "执行配置层回滚 RB-CONFIG 并复核 health",
+        "runbook_ref": "R-04"
+      },
+      {
+        "question_id": "EX-05",
+        "category": "排障",
+        "difficulty": 0.5,
+        "prompt": "data_integrity=false 且行数为 239，用哪本回滚剧本？恢复后应为多少行？",
+        "expected_answer": "RB-DATA，恢复后应为 240 行且 sha256 一致",
+        "runbook_ref": "R-05"
+      },
+      {
+        "question_id": "EX-06",
+        "category": "排障",
+        "difficulty": 0.55,
+        "prompt": "model_registry_ok=false 的两个常见原因？",
+        "expected_answer": "模型版本不一致（FI-09）或产物缺失/哈希不一致（FI-10）",
+        "runbook_ref": "R-06"
+      },
+      {
+        "question_id": "EX-07",
+        "category": "排障",
+        "difficulty": 0.6,
+        "prompt": "熔断器 CB-01 的关键阈值有哪些？",
+        "expected_answer": "failure_rate_threshold=0.5、min_requests=20、cooldown_requests=40、half_open_probes=5",
+        "runbook_ref": "R-07"
+      },
+      {
+        "question_id": "EX-08",
+        "category": "升级路径",
+        "difficulty": 0.65,
+        "prompt": "什么情况升级到 L2？",
+        "expected_answer": "L1 值班 owner 在响应窗口内未恢复或影响面扩大",
+        "runbook_ref": "R-07"
+      },
+      {
+        "question_id": "EX-09",
+        "category": "升级路径",
+        "difficulty": 0.7,
+        "prompt": "L3 升级的触发条件与接手角色？",
+        "expected_answer": "数据/模型层回滚失败或错误率持续超阈值，由平台/模型研发接手",
+        "runbook_ref": "R-07"
+      },
+      {
+        "question_id": "EX-10",
+        "category": "升级路径",
+        "difficulty": 0.75,
+        "prompt": "交接考核的通过标准是什么？",
+        "expected_answer": "考核题 >=8/10 且 3 类排障演练全部通过",
+        "runbook_ref": "R-07"
+      }
+    ]
+  },
+  "handover_drills": [
+    {
+      "drill_id": "HD-01",
+      "fault_id": "FI-05",
+      "layer": "data",
+      "difficulty": 0.8,
+      "title": "数据快照校验失败（FI-05）独立排障"
+    },
+    {
+      "drill_id": "HD-02",
+      "fault_id": "FI-08",
+      "layer": "config",
+      "difficulty": 0.75,
+      "title": "密钥引用缺失（FI-08）独立排障"
+    },
+    {
+      "drill_id": "HD-03",
+      "fault_id": "FI-09",
+      "layer": "model",
+      "difficulty": 0.8,
+      "title": "模型版本不一致（FI-09）独立排障"
+    }
+  ],
+  "owners": [
+    {
+      "owner_id": "OW-01",
+      "name": "值班工程师A（合成）",
+      "exam_correct": 9,
+      "exam_total": 10,
+      "exam_passed": true,
+      "drills_passed": 3,
+      "drills_total": 3,
+      "drill_results": [
+        {
+          "drill_id": "HD-01",
+          "fault_id": "FI-05",
+          "layer": "data",
+          "difficulty": 0.8,
+          "detected": true,
+          "actioned": true,
+          "recovered": true,
+          "passed": true
+        },
+        {
+          "drill_id": "HD-02",
+          "fault_id": "FI-08",
+          "layer": "config",
+          "difficulty": 0.75,
+          "detected": true,
+          "actioned": true,
+          "recovered": true,
+          "passed": true
+        },
+        {
+          "drill_id": "HD-03",
+          "fault_id": "FI-09",
+          "layer": "model",
+          "difficulty": 0.8,
+          "detected": true,
+          "actioned": true,
+          "recovered": true,
+          "passed": true
+        }
+      ],
+      "independent_pass": true
+    },
+    {
+      "owner_id": "OW-02",
+      "name": "值班工程师B（合成）",
+      "exam_correct": 9,
+      "exam_total": 10,
+      "exam_passed": true,
+      "drills_passed": 3,
+      "drills_total": 3,
+      "drill_results": [
+        {
+          "drill_id": "HD-01",
+          "fault_id": "FI-05",
+          "layer": "data",
+          "difficulty": 0.8,
+          "detected": true,
+          "actioned": true,
+          "recovered": true,
+          "passed": true
+        },
+        {
+          "drill_id": "HD-02",
+          "fault_id": "FI-08",
+          "layer": "config",
+          "difficulty": 0.75,
+          "detected": true,
+          "actioned": true,
+          "recovered": true,
+          "passed": true
+        },
+        {
+          "drill_id": "HD-03",
+          "fault_id": "FI-09",
+          "layer": "model",
+          "difficulty": 0.8,
+          "detected": true,
+          "actioned": true,
+          "recovered": true,
+          "passed": true
+        }
+      ],
+      "independent_pass": true
+    },
+    {
+      "owner_id": "OW-03",
+      "name": "值班工程师C（合成）",
+      "exam_correct": 4,
+      "exam_total": 10,
+      "exam_passed": false,
+      "drills_passed": 0,
+      "drills_total": 3,
+      "drill_results": [
+        {
+          "drill_id": "HD-01",
+          "fault_id": "FI-05",
+          "layer": "data",
+          "difficulty": 0.8,
+          "detected": true,
+          "actioned": false,
+          "recovered": false,
+          "passed": false
+        },
+        {
+          "drill_id": "HD-02",
+          "fault_id": "FI-08",
+          "layer": "config",
+          "difficulty": 0.75,
+          "detected": true,
+          "actioned": false,
+          "recovered": false,
+          "passed": false
+        },
+        {
+          "drill_id": "HD-03",
+          "fault_id": "FI-09",
+          "layer": "model",
+          "difficulty": 0.8,
+          "detected": true,
+          "actioned": false,
+          "recovered": false,
+          "passed": false
+        }
+      ],
+      "independent_pass": false
+    }
+  ],
+  "summary": {
+    "owners": 3,
+    "independent_pass": 2,
+    "independent_pass_rate": 0.666667,
+    "exam_pass": 2,
+    "exam_pass_rate": 0.666667,
+    "drills_total": 9,
+    "drills_passed": 6,
+    "drill_pass_rate": 0.666667
+  }
+}
