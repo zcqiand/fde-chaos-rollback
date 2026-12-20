@@ -1,14 +1,32 @@
 {
   "schema": 1,
   "version_lock": {
-    "python": ">=3.10",
+    "python": ">=3.11",
+    "pandas": "2.3.3",
+    "numpy": "2.4.6",
+    "pyarrow": "26.0.1",
     "pytest": "9.2.0",
     "ruff": "0.15.21",
     "mypy": "1.20.2"
   },
-  "runtime_dependencies": [],
+  "runtime_dependencies": [
+    {
+      "name": "pandas",
+      "version": "2.3.3"
+    },
+    {
+      "name": "numpy",
+      "version": "2.4.6"
+    },
+    {
+      "name": "pyarrow",
+      "version": "26.0.1"
+    }
+  ],
   "dev_dependencies": {
-    "pytest": "9.2.0"
+    "pytest": "9.2.0",
+    "pandas-stubs": "2.3.3.260113",
+    "pyarrow-stubs": "26.0.1.20261216"
   },
-  "note": "纯标准库（json/hashlib/pathlib/tempfile/dataclasses）。故障注入、回滚、降级熔断、复盘与 runbook 全部对本地合成临时工作区/内存确定性执行；恢复耗时为确定性步骤耗时模型（非墙钟）。无 Docker、无外部服务。"
+  "note": "pandas + pyarrow 汇总演练读数与 Parquet 读写回环。恢复耗时为 time.perf_counter 真实墙钟实测（非确定性）。Python >=3.11。"
 }

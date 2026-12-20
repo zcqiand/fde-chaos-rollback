@@ -17,8 +17,8 @@
         "faults": 10,
         "detected": 10,
         "recovered": 10,
-        "mean_recovery_time_s": 11.0,
-        "max_recovery_time_s": 20
+        "mean_recovery_time_s": 0.032022,
+        "max_recovery_time_s": 0.110748
       }
     },
     {
@@ -29,8 +29,8 @@
         "drills": 9,
         "succeeded": 9,
         "success_rate": 1.0,
-        "mean_recovery_time_s": 24.0,
-        "max_recovery_time_s": 30
+        "mean_recovery_time_s": 0.042764,
+        "max_recovery_time_s": 0.251966
       }
     },
     {

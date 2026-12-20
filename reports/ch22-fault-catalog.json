@@ -19,12 +19,16 @@
       "detected": true,
       "recovered": true,
       "rows_after": 240,
-      "recovery_time_s": 9,
+      "recovery_time_s": 0.011204,
       "recovery_steps": {
-        "detect_s": 2,
-        "isolate_s": 2,
-        "restore_s": 3,
-        "verify_s": 2
+        "detect_s": 0.009132,
+        "restore_s": 0.000719,
+        "verify_s": 0.001351
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
       }
     },
     {
@@ -42,12 +46,16 @@
       "detected": true,
       "recovered": true,
       "rows_after": 240,
-      "recovery_time_s": 4,
+      "recovery_time_s": 0.012112,
       "recovery_steps": {
-        "detect_s": 1,
-        "isolate_s": 1,
-        "restore_s": 1,
-        "verify_s": 1
+        "detect_s": 0.010527,
+        "restore_s": 0.000194,
+        "verify_s": 0.001389
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
       }
     },
     {
@@ -65,12 +73,16 @@
       "detected": true,
       "recovered": true,
       "rows_after": 240,
-      "recovery_time_s": 5,
+      "recovery_time_s": 0.077175,
       "recovery_steps": {
-        "detect_s": 1,
-        "isolate_s": 1,
-        "restore_s": 2,
-        "verify_s": 1
+        "detect_s": 0.075503,
+        "restore_s": 0.000175,
+        "verify_s": 0.001494
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
       }
     },
     {
@@ -91,12 +103,16 @@
       "detected": true,
       "recovered": true,
       "rows_after": 240,
-      "recovery_time_s": 6,
+      "recovery_time_s": 0.010555,
       "recovery_steps": {
-        "detect_s": 2,
-        "isolate_s": 1,
-        "restore_s": 2,
-        "verify_s": 1
+        "detect_s": 0.008738,
+        "restore_s": 0.000488,
+        "verify_s": 0.001328
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
       }
     },
     {
@@ -114,12 +130,16 @@
       "detected": true,
       "recovered": true,
       "rows_after": 240,
-      "recovery_time_s": 20,
+      "recovery_time_s": 0.052117,
       "recovery_steps": {
-        "detect_s": 3,
-        "isolate_s": 3,
-        "restore_s": 10,
-        "verify_s": 4
+        "detect_s": 0.049933,
+        "restore_s": 0.000951,
+        "verify_s": 0.001231
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
       }
     },
     {
@@ -137,12 +157,16 @@
       "detected": true,
       "recovered": true,
       "rows_after": 240,
-      "recovery_time_s": 20,
+      "recovery_time_s": 0.110748,
       "recovery_steps": {
-        "detect_s": 2,
-        "isolate_s": 3,
-        "restore_s": 11,
-        "verify_s": 4
+        "detect_s": 0.108651,
+        "restore_s": 0.00088,
+        "verify_s": 0.001216
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
       }
     },
     {
@@ -160,12 +184,16 @@
       "detected": true,
       "recovered": true,
       "rows_after": 240,
-      "recovery_time_s": 9,
+      "recovery_time_s": 0.013591,
       "recovery_steps": {
-        "detect_s": 2,
-        "isolate_s": 2,
-        "restore_s": 3,
-        "verify_s": 2
+        "detect_s": 0.010899,
+        "restore_s": 0.000847,
+        "verify_s": 0.001841
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
       }
     },
     {
@@ -183,12 +211,16 @@
       "detected": true,
       "recovered": true,
       "rows_after": 240,
-      "recovery_time_s": 5,
+      "recovery_time_s": 0.010568,
       "recovery_steps": {
-        "detect_s": 1,
-        "isolate_s": 1,
-        "restore_s": 2,
-        "verify_s": 1
+        "detect_s": 0.008566,
+        "restore_s": 0.000643,
+        "verify_s": 0.001358
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
       }
     },
     {
@@ -206,12 +238,16 @@
       "detected": true,
       "recovered": true,
       "rows_after": 240,
-      "recovery_time_s": 16,
+      "recovery_time_s": 0.011563,
       "recovery_steps": {
-        "detect_s": 3,
-        "isolate_s": 2,
-        "restore_s": 8,
-        "verify_s": 3
+        "detect_s": 0.009095,
+        "restore_s": 0.000931,
+        "verify_s": 0.001536
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
       }
     },
     {
@@ -229,12 +265,16 @@
       "detected": true,
       "recovered": true,
       "rows_after": 240,
-      "recovery_time_s": 16,
+      "recovery_time_s": 0.010585,
       "recovery_steps": {
-        "detect_s": 2,
-        "isolate_s": 2,
-        "restore_s": 9,
-        "verify_s": 3
+        "detect_s": 0.008406,
+        "restore_s": 0.000909,
+        "verify_s": 0.001268
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
       }
     }
   ],
@@ -248,7 +288,7 @@
       ],
       "detected": 2,
       "recovered": 2,
-      "mean_recovery_time_s": 6.5
+      "mean_recovery_time_s": 0.011658
     },
     {
       "layer": "filesystem",
@@ -259,7 +299,7 @@
       ],
       "detected": 2,
       "recovered": 2,
-      "mean_recovery_time_s": 5.5
+      "mean_recovery_time_s": 0.043865
     },
     {
       "layer": "data",
@@ -270,7 +310,7 @@
       ],
       "detected": 2,
       "recovered": 2,
-      "mean_recovery_time_s": 20.0
+      "mean_recovery_time_s": 0.081432
     },
     {
       "layer": "config",
@@ -281,7 +321,7 @@
       ],
       "detected": 2,
       "recovered": 2,
-      "mean_recovery_time_s": 7.0
+      "mean_recovery_time_s": 0.012079
     },
     {
       "layer": "model",
@@ -292,7 +332,7 @@
       ],
       "detected": 2,
       "recovered": 2,
-      "mean_recovery_time_s": 16.0
+      "mean_recovery_time_s": 0.011074
     }
   ],
   "totals": {
@@ -301,11 +341,31 @@
     "detection_rate": 1.0,
     "recovered": 10,
     "recovery_rate": 1.0,
-    "mean_recovery_time_s": 11.0,
-    "min_recovery_time_s": 4,
-    "max_recovery_time_s": 20,
-    "total_recovery_time_s": 110,
-    "time_model": "确定性步骤耗时模型（detect_s + isolate_s + restore_s + verify_s，非墙钟测量）"
+    "mean_recovery_time_s": 0.032022,
+    "min_recovery_time_s": 0.010555,
+    "max_recovery_time_s": 0.110748,
+    "total_recovery_time_s": 0.320218,
+    "time_model": "真实墙钟计时（time.perf_counter，单次实测；非确定性）",
+    "timing": {
+      "clock": "time.perf_counter",
+      "unit": "s",
+      "measured": true,
+      "deterministic": false
+    }
+  },
+  "parquet_roundtrip": {
+    "engine": "pyarrow",
+    "format": "parquet",
+    "rows": 10,
+    "columns": [
+      "fault_id",
+      "layer",
+      "detected",
+      "recovered",
+      "recovery_time_s"
+    ],
+    "roundtrip_equal": true,
+    "sha256": "b8754a9c8c5a39071873945e0e2be080c3d4800205b7575984b5b382dc6fe4c7"
   },
   "execution_script": "scripts/run_fault_drill.py（对本地临时工作区真实执行注入→检测→恢复→校验）",
   "drill_workspace": "临时工作区（tempfile.TemporaryDirectory，每类故障独立副本，用完即清理）"

@@ -6,12 +6,15 @@
 from __future__ import annotations
 
 import tempfile
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from . import faults, workspace
+import pandas as pd
+
+from . import faults, tabular, workspace
 from .constants import SEED
 
 
@@ -21,19 +24,7 @@ class RollbackScript:
     layer: str
     title: str
     steps: tuple[str, ...]
-    detect_s: int
-    apply_s: int
-    verify_s: int
     restore: Callable[[Path], None]
-
-    @property
-    def time_model(self) -> dict[str, int]:
-        return {
-            "detect_s": self.detect_s,
-            "apply_s": self.apply_s,
-            "verify_s": self.verify_s,
-            "total_s": self.detect_s + self.apply_s + self.verify_s,
-        }
 
 
 ROLLBACK_PLAYBOOKS: Final[tuple[RollbackScript, ...]] = (
@@ -48,9 +39,6 @@ ROLLBACK_PLAYBOOKS: Final[tuple[RollbackScript, ...]] = (
             "核对恢复后行数 240 与 sha256 一致",
             "解除写入冻结并复核健康检查",
         ),
-        8,
-        15,
-        7,
         workspace.restore_data,
     ),
     RollbackScript(
@@ -63,9 +51,6 @@ ROLLBACK_PLAYBOOKS: Final[tuple[RollbackScript, ...]] = (
             "原子替换配置文件",
             "复核 degrade_mode 与熔断阈值取值合法",
         ),
-        4,
-        5,
-        4,
         workspace.restore_config,
     ),
     RollbackScript(
@@ -79,9 +64,6 @@ ROLLBACK_PLAYBOOKS: Final[tuple[RollbackScript, ...]] = (
             "确认 active 版本等于配置 model_version",
             "灰度探测 5 条请求通过后恢复全量路由",
         ),
-        5,
-        18,
-        6,
         workspace.restore_model,
     ),
 )
@@ -139,19 +121,26 @@ ROLLBACK_DRILLS: Final[tuple[RollbackDrill, ...]] = (
 
 
 def run_rollback_drill(drill: RollbackDrill) -> dict[str, object]:
-    """在独立临时工作区真实执行：注入 -> 体检确认异常 -> 执行回滚剧本 -> 复核。"""
+    """在独立临时工作区真实执行：注入 -> 体检确认异常 -> 执行回滚剧本 -> 复核，并墙钟计时。"""
     playbook = _PLAYBOOK_BY_ID[drill.script_id]
     with tempfile.TemporaryDirectory() as tmp:
         ws = Path(tmp) / "ws"
+        t0 = time.perf_counter()
         workspace.init_workspace(ws)
         workspace.create_backup(ws)
         baseline = workspace.GatewayService(ws).health()
         drill.inject(ws)
         broken = workspace.GatewayService(ws).health()
         detected_broken = (not broken.healthy) and baseline.healthy
+        detect_s = time.perf_counter() - t0
+        t_apply = time.perf_counter()
         playbook.restore(ws)
+        apply_s = time.perf_counter() - t_apply
+        t_verify = time.perf_counter()
         after = workspace.GatewayService(ws).health()
         rows_after = workspace.count_rows(ws)
+        verify_s = time.perf_counter() - t_verify
+        total_s = time.perf_counter() - t0
         rows_before = workspace.ORDER_ROWS
         data_loss = max(rows_before - rows_after, 0) if rows_after >= 0 else rows_before
         verified_healthy = after.healthy
@@ -172,31 +161,63 @@ def run_rollback_drill(drill: RollbackDrill) -> dict[str, object]:
             "rows_before": rows_before,
             "rows_after": rows_after,
             "data_loss_rows": data_loss,
-            "recovery_time_s": playbook.time_model["total_s"],
+            "recovery_time_s": round(total_s, 6),
+            "recovery_steps": {
+                "detect_s": round(detect_s, 6),
+                "apply_s": round(apply_s, 6),
+                "verify_s": round(verify_s, 6),
+            },
+            "timing": {"clock": "time.perf_counter", "unit": "s", "measured": True},
         }
 
 
 # @impl M02.F01.I02
+def _measured_seconds(row: dict[str, object]) -> float:
+    value = row.get("recovery_time_s")
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        raise TypeError("recovery_time_s 必须是数值")
+    return float(value)
+
+
 def rollback_report() -> dict[str, object]:
-    """生成 ch23 读数：三层回滚剧本、9 次演练成功次数与恢复耗时。"""
+    """生成 ch23 读数：三层回滚剧本、9 次演练成功次数与墙钟恢复耗时。"""
     drills = [run_rollback_drill(drill) for drill in ROLLBACK_DRILLS]
     succeeded = sum(1 for row in drills if row["success"] is True)
-    times = [_PLAYBOOK_BY_ID[drill.script_id].time_model["total_s"] for drill in ROLLBACK_DRILLS]
+    flat_columns = [
+        "drill_id",
+        "layer",
+        "success",
+        "rows_before",
+        "rows_after",
+        "data_loss_rows",
+        "recovery_time_s",
+    ]
+    flat_rows: list[dict[str, object]] = [
+        {
+            "drill_id": row["drill_id"],
+            "layer": row["layer"],
+            "success": row["success"],
+            "rows_before": row["rows_before"],
+            "rows_after": row["rows_after"],
+            "data_loss_rows": row["data_loss_rows"],
+            "recovery_time_s": row["recovery_time_s"],
+        }
+        for row in drills
+    ]
+    times = [_measured_seconds(row) for row in drills]
+    frame = pd.DataFrame(flat_rows, columns=flat_columns)
+    time_by_layer = frame.groupby("layer")["recovery_time_s"].mean()
     layer_rows: list[dict[str, object]] = []
     for layer in ("data", "config", "model"):
-        layer_drill_specs = [drill for drill in ROLLBACK_DRILLS if drill.layer == layer]
         layer_drills = [row for row in drills if row["layer"] == layer]
         layer_ok = sum(1 for row in layer_drills if row["success"] is True)
-        layer_times = [
-            _PLAYBOOK_BY_ID[drill.script_id].time_model["total_s"] for drill in layer_drill_specs
-        ]
         layer_rows.append(
             {
                 "layer": layer,
                 "drills": len(layer_drills),
                 "succeeded": layer_ok,
                 "success_rate": round(layer_ok / len(layer_drills), 6),
-                "mean_recovery_time_s": round(sum(layer_times) / len(layer_times), 6),
+                "mean_recovery_time_s": round(float(time_by_layer.loc[layer]), 6),
             }
         )
     return {
@@ -210,7 +231,6 @@ def rollback_report() -> dict[str, object]:
                 "layer": playbook.layer,
                 "title": playbook.title,
                 "steps": list(playbook.steps),
-                "time_model": playbook.time_model,
             }
             for playbook in ROLLBACK_PLAYBOOKS
         ],
@@ -220,16 +240,23 @@ def rollback_report() -> dict[str, object]:
             "snapshot_path": workspace.SNAPSHOT_REL,
         },
         "drills": drills,
+        "parquet_roundtrip": tabular.parquet_roundtrip(flat_rows, flat_columns),
         "summary": {
             "drills": len(drills),
             "succeeded": succeeded,
             "success_rate": round(succeeded / len(drills), 6),
             "rpo_rows": 0,
             "layer_summary": layer_rows,
-            "total_recovery_time_s": sum(times),
-            "mean_recovery_time_s": round(sum(times) / len(times), 6),
-            "min_recovery_time_s": min(times),
-            "max_recovery_time_s": max(times),
-            "time_model": "确定性步骤耗时模型（detect_s + apply_s + verify_s，非墙钟测量）",
+            "total_recovery_time_s": round(sum(times), 6),
+            "mean_recovery_time_s": round(float(frame["recovery_time_s"].mean()), 6),
+            "min_recovery_time_s": round(min(times), 6),
+            "max_recovery_time_s": round(max(times), 6),
+            "time_model": "真实墙钟计时（time.perf_counter，单次实测；非确定性）",
+            "timing": {
+                "clock": "time.perf_counter",
+                "unit": "s",
+                "measured": True,
+                "deterministic": False,
+            },
         },
     }

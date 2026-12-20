@@ -38,8 +38,8 @@
 
 | 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
 |---|---|---|---|---|---|
-| M01.F01.I01 | 分层故障清单 | 接口 | 仅后端 | faults.FAULT_CATALOG：FI-01..FI-10（runtime crash/stale_lock、filesystem quota/config_truncate、data snapshot_corrupt/partial_write、config flag_misconfig/key_missing、model version_mismatch/artifact_missing），每项含层/目标/预期信号/恢复步骤/确定性耗时模型 | 已上线 |
-| M01.F01.I02 | 注入演练与恢复耗时读数 | 接口 | 仅后端 | faults.run_drill / fault_report：detected 10/10、recovered 10/10、mean 11.0s、max 20s、total 110s（确定性步骤耗时模型，非墙钟）；执行脚本 scripts/run_fault_drill.py（本地临时工作区真实注入→检测→恢复→校验，8 项健康检查） | 已上线 |
+| M01.F01.I01 | 分层故障清单 | 接口 | 仅后端 | faults.FAULT_CATALOG：FI-01..FI-10（runtime crash/stale_lock、filesystem quota/config_truncate、data snapshot_corrupt/partial_write、config flag_misconfig/key_missing、model version_mismatch/artifact_missing），每项含层/目标/预期信号/恢复步骤 | 已上线 |
+| M01.F01.I02 | 注入演练与恢复耗时读数 | 接口 | 仅后端 | faults.run_drill / fault_report：detected 10/10、recovered 10/10；recovery_time_s 由 time.perf_counter 真实计时（分段 detect_s/restore_s/verify_s；本报告实测 mean 0.032022s / max 0.110748s，每次重跑变动；timing 声明 measured=true/deterministic=false）；pandas 分层均值 + 10 行 parquet 往返回环；执行脚本 scripts/run_fault_drill.py（本地临时工作区真实注入→检测→恢复→校验，8 项健康检查） | 已上线 |
 
 ---
 
@@ -53,8 +53,8 @@
 
 | 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
 |---|---|---|---|---|---|
-| M02.F01.I01 | 三层回滚剧本 | 接口 | 仅后端 | rollback.ROLLBACK_PLAYBOOKS：RB-DATA（30s）/RB-CONFIG（13s）/RB-MODEL（29s），恢复源为工作区 backup/ 备份目录 | 已上线 |
-| M02.F01.I02 | 回滚演练成功率与数据丢失读数 | 接口 | 仅后端 | rollback.run_rollback_drill / rollback_report：9 次演练 RBK-01..RBK-09 全部成功（success_rate 1.0）、rpo_rows 0、data_loss_rows 0、恢复后 240 行、mean 24.0s、max 30s、total 216s | 已上线 |
+| M02.F01.I01 | 三层回滚剧本 | 接口 | 仅后端 | rollback.ROLLBACK_PLAYBOOKS：RB-DATA / RB-CONFIG / RB-MODEL（恢复步骤列表，无固定耗时），恢复源为工作区 backup/ 备份目录 | 已上线 |
+| M02.F01.I02 | 回滚演练成功率与数据丢失读数 | 接口 | 仅后端 | rollback.run_rollback_drill / rollback_report：9 次演练 RBK-01..RBK-09 全部成功（success_rate 1.0）、rpo_rows 0、data_loss_rows 0、恢复后 240 行；recovery_time_s 由 time.perf_counter 真实计时（分段 detect_s/apply_s/verify_s；本报告实测 mean 0.042764s / max 0.251966s，每次重跑变动；timing 声明 measured=true/deterministic=false）；pandas 分层均值 + 9 行 parquet 往返回环 | 已上线 |
 
 ---
 

@@ -11,10 +11,10 @@
 ## 2. 铁律
 
 - **TDD**：每个模块先写失败测试 → 跑确认失败 → 实现 → 跑确认绿 → commit
-- **版本钉死**：依赖与 `version-lock.json` 的 `version_lock` 一致；运行期零第三方依赖
+- **版本钉死**：依赖与 `version-lock.json` 的 `version_lock` 一致；运行期依赖 pandas/numpy/pyarrow（3.11+），测试需要 pytest
 - **tag 即放行**：全量回归绿后打 `v<MAJOR>.<MINOR>.<PATCH>-<YYYYMMDD>`
-- **mock-friendly**：无 Docker、无 Key、无网、无外部服务全绿；隔离仅用进程级 + 文件系统级 + 资源限额（quota 标记）
-- **确定性**：恢复耗时为确定性步骤耗时模型（报告中 time_model 声明非墙钟），禁用墙钟时间戳
+- **mock-friendly**：无 Key、无网、无外部服务全绿；隔离仅用进程级 + 文件系统级 + 资源限额（quota 标记），开发机无 Docker
+- **真实计时**：故障与回滚恢复耗时用 `time.perf_counter()` 单次实测（报告 `timing` 声明 `clock=time.perf_counter`、`measured=true`、`deterministic=false`），报告仍不写墙钟时间戳；除 ch22/ch23 耗时外其余读数固定种子可复现
 - **功能清单是锚点**：改 `docs/functions/function-tree.md` 走 `/tree-change` 提案，由人批准；
   改功能与改功能清单必须同一个 commit；废弃只改状态，编号永不复用；禁止给 skip 的测试挂功能 ID
 
@@ -24,7 +24,7 @@
 
 ## 3. 技术栈与版本（钉死于 version-lock.json）
 
-Python 3.10+（3.10.11 / 3.11.7 实测）/ ruff 0.15.21 / mypy(strict) 1.20.2 / pytest 9.2.0。明细见 `version-lock.json` 与 README.md 技术栈表。
+Python 3.11+（3.11.7 实测）/ pandas 2.3.3 + numpy 2.4.6 + pyarrow 26.0.1 / ruff 0.15.21 / mypy(strict) 1.20.2 / pytest 9.2.0。明细见 `version-lock.json` 与 README.md 技术栈表。
 
 门禁命令见 `.harness/stack.json`。**不要改它来让门变松。**
 
@@ -47,4 +47,4 @@ Python 3.10+（3.10.11 / 3.11.7 实测）/ ruff 0.15.21 / mypy(strict) 1.20.2 / 
 1. 读 `.state/session.json` 恢复上下文
 2. 最小改动；先红后绿
 3. 跑 `python scripts/gate.py -p fde-chaos-rollback`；exit 1 回到第 2 步；exit 2 停下问人
-4. 重跑 `python scripts/make_reports.py` 并确认报告字节一致
+4. 重跑 `python scripts/make_reports.py` 并确认读数符合预期（ch22/ch23 耗时为真实计时，不要求两次字节一致）

@@ -14,13 +14,7 @@
         "从 backup/data 恢复 orders.jsonl 与 snapshot.json",
         "核对恢复后行数 240 与 sha256 一致",
         "解除写入冻结并复核健康检查"
-      ],
-      "time_model": {
-        "detect_s": 8,
-        "apply_s": 15,
-        "verify_s": 7,
-        "total_s": 30
-      }
+      ]
     },
     {
       "script_id": "RB-CONFIG",
@@ -31,13 +25,7 @@
         "从备份额取上一版合法配置并校验 schema",
         "原子替换配置文件",
         "复核 degrade_mode 与熔断阈值取值合法"
-      ],
-      "time_model": {
-        "detect_s": 4,
-        "apply_s": 5,
-        "verify_s": 4,
-        "total_s": 13
-      }
+      ]
     },
     {
       "script_id": "RB-MODEL",
@@ -49,13 +37,7 @@
         "校验产物 sha256 与注册表记录一致",
         "确认 active 版本等于配置 model_version",
         "灰度探测 5 条请求通过后恢复全量路由"
-      ],
-      "time_model": {
-        "detect_s": 5,
-        "apply_s": 18,
-        "verify_s": 6,
-        "total_s": 29
-      }
+      ]
     }
   ],
   "checkpoint": {
@@ -80,7 +62,17 @@
       "rows_before": 240,
       "rows_after": 240,
       "data_loss_rows": 0,
-      "recovery_time_s": 30
+      "recovery_time_s": 0.010882,
+      "recovery_steps": {
+        "detect_s": 0.008771,
+        "apply_s": 0.000912,
+        "verify_s": 0.001199
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
+      }
     },
     {
       "drill_id": "RBK-02",
@@ -98,7 +90,17 @@
       "rows_before": 240,
       "rows_after": 240,
       "data_loss_rows": 0,
-      "recovery_time_s": 30
+      "recovery_time_s": 0.056476,
+      "recovery_steps": {
+        "detect_s": 0.054333,
+        "apply_s": 0.000873,
+        "verify_s": 0.001268
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
+      }
     },
     {
       "drill_id": "RBK-03",
@@ -116,7 +118,17 @@
       "rows_before": 240,
       "rows_after": 240,
       "data_loss_rows": 0,
-      "recovery_time_s": 30
+      "recovery_time_s": 0.251966,
+      "recovery_steps": {
+        "detect_s": 0.249651,
+        "apply_s": 0.001011,
+        "verify_s": 0.001303
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
+      }
     },
     {
       "drill_id": "RBK-04",
@@ -137,7 +149,17 @@
       "rows_before": 240,
       "rows_after": 240,
       "data_loss_rows": 0,
-      "recovery_time_s": 13
+      "recovery_time_s": 0.011045,
+      "recovery_steps": {
+        "detect_s": 0.009177,
+        "apply_s": 0.000498,
+        "verify_s": 0.001367
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
+      }
     },
     {
       "drill_id": "RBK-05",
@@ -155,7 +177,17 @@
       "rows_before": 240,
       "rows_after": 240,
       "data_loss_rows": 0,
-      "recovery_time_s": 13
+      "recovery_time_s": 0.01112,
+      "recovery_steps": {
+        "detect_s": 0.008895,
+        "apply_s": 0.000897,
+        "verify_s": 0.001325
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
+      }
     },
     {
       "drill_id": "RBK-06",
@@ -173,7 +205,17 @@
       "rows_before": 240,
       "rows_after": 240,
       "data_loss_rows": 0,
-      "recovery_time_s": 13
+      "recovery_time_s": 0.010794,
+      "recovery_steps": {
+        "detect_s": 0.009019,
+        "apply_s": 0.000471,
+        "verify_s": 0.001303
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
+      }
     },
     {
       "drill_id": "RBK-07",
@@ -191,7 +233,17 @@
       "rows_before": 240,
       "rows_after": 240,
       "data_loss_rows": 0,
-      "recovery_time_s": 29
+      "recovery_time_s": 0.010391,
+      "recovery_steps": {
+        "detect_s": 0.008305,
+        "apply_s": 0.000888,
+        "verify_s": 0.001196
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
+      }
     },
     {
       "drill_id": "RBK-08",
@@ -209,7 +261,17 @@
       "rows_before": 240,
       "rows_after": 240,
       "data_loss_rows": 0,
-      "recovery_time_s": 29
+      "recovery_time_s": 0.011602,
+      "recovery_steps": {
+        "detect_s": 0.009318,
+        "apply_s": 0.00103,
+        "verify_s": 0.001252
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
+      }
     },
     {
       "drill_id": "RBK-09",
@@ -227,9 +289,35 @@
       "rows_before": 240,
       "rows_after": 240,
       "data_loss_rows": 0,
-      "recovery_time_s": 29
+      "recovery_time_s": 0.0106,
+      "recovery_steps": {
+        "detect_s": 0.008523,
+        "apply_s": 0.000883,
+        "verify_s": 0.001194
+      },
+      "timing": {
+        "clock": "time.perf_counter",
+        "unit": "s",
+        "measured": true
+      }
     }
   ],
+  "parquet_roundtrip": {
+    "engine": "pyarrow",
+    "format": "parquet",
+    "rows": 9,
+    "columns": [
+      "drill_id",
+      "layer",
+      "success",
+      "rows_before",
+      "rows_after",
+      "data_loss_rows",
+      "recovery_time_s"
+    ],
+    "roundtrip_equal": true,
+    "sha256": "178de3ef8e442eaa928237c77cf49ecff817678f906157691b8a9599b1f5ef9d"
+  },
   "summary": {
     "drills": 9,
     "succeeded": 9,
@@ -241,27 +329,33 @@
         "drills": 3,
         "succeeded": 3,
         "success_rate": 1.0,
-        "mean_recovery_time_s": 30.0
+        "mean_recovery_time_s": 0.106441
       },
       {
         "layer": "config",
         "drills": 3,
         "succeeded": 3,
         "success_rate": 1.0,
-        "mean_recovery_time_s": 13.0
+        "mean_recovery_time_s": 0.010986
       },
       {
         "layer": "model",
         "drills": 3,
         "succeeded": 3,
         "success_rate": 1.0,
-        "mean_recovery_time_s": 29.0
+        "mean_recovery_time_s": 0.010864
       }
     ],
-    "total_recovery_time_s": 216,
-    "mean_recovery_time_s": 24.0,
-    "min_recovery_time_s": 13,
-    "max_recovery_time_s": 30,
-    "time_model": "确定性步骤耗时模型（detect_s + apply_s + verify_s，非墙钟测量）"
+    "total_recovery_time_s": 0.384876,
+    "mean_recovery_time_s": 0.042764,
+    "min_recovery_time_s": 0.010391,
+    "max_recovery_time_s": 0.251966,
+    "time_model": "真实墙钟计时（time.perf_counter，单次实测；非确定性）",
+    "timing": {
+      "clock": "time.perf_counter",
+      "unit": "s",
+      "measured": true,
+      "deterministic": false
+    }
   }
 }

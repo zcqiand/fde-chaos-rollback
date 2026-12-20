@@ -1,23 +1,24 @@
 {
   "schema": 1,
   "project": "fde-chaos-rollback",
-  "current_task": "xr-know-030 第 22-26 章教学实验台建仓完成，等待冻结 tag 与 handoff 导出",
+  "current_task": "xr-know-030 第 22-26 章教学实验台 0.2.0 升级完成（Python 3.11 + pandas/pyarrow + ch22/ch23 真实墙钟计时），等待新冻结 tag 与 handoff 导出",
   "done": [
-    "脚手架生成（stack=python，Python >=3.10 兼容调整 + pythonpath=src）",
-    "TDD red→green：tests/test_ch22..ch26 先红后绿，21 条测试全过",
+    "脚手架生成（stack=python + pythonpath=src）",
+    "TDD red→green：tests/test_ch22..ch26 先红后绿，22 条测试全过",
     "ch22-ch26 实现与 10 个 fn 子项锚点 @impl 落盘",
-    "reports/ch22-ch26 + reports/summary.json 生成（同输入同输出，连续重跑字节一致）",
+    "reports/ch22-ch26 + reports/summary.json 生成",
     "功能树 / 需求 / 设计 / 流程 / chapter-map / README / version-lock 补齐",
-    "静态检查 ruff format + ruff check + mypy --strict 全绿"
+    "静态检查 ruff format + ruff check + mypy --strict 全绿",
+    "0.2.0 升级：Python >=3.11 + pandas/numpy/pyarrow；ch22/ch23 去掉确定性步骤耗时模型，改真实墙钟计时（time.perf_counter）+ 10/9 行 parquet 往返"
   ],
-  "next": "冻结 tag 并导出 handoff.json，校验三件事后交回 xr-knowledge-suite",
+  "next": "重新冻结 v0.2.0-20261220 tag 并导出 handoff.json",
   "open_questions": [],
   "dont": [
     "不要改 .harness/stack.json 让门变松",
     "不要手写 .state/trace.json",
     "不要给 skip 的测试挂功能 ID",
     "不要依赖 Docker / 外网 / API key / 外部服务",
-    "不要在报告中写墙钟时间戳",
+    "不要在报告中写墙钟时间戳（ch22/ch23 耗时字段为真实计时，报告 timing 声明 measured=true/deterministic=false）",
     "不要使用或模仿真实客户数据/真实事故/真实公司系统"
   ],
   "last_gate_passed_at": null

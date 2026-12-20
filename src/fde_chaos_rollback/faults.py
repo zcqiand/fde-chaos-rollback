@@ -7,12 +7,15 @@ from __future__ import annotations
 
 import json
 import tempfile
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from . import workspace
+import pandas as pd
+
+from . import tabular, workspace
 from .constants import SEED
 
 FAULT_LAYERS: Final[tuple[str, ...]] = ("runtime", "filesystem", "data", "config", "model")
@@ -27,16 +30,8 @@ class FaultSpec:
     target: str
     expected_signal: str
     recovery_procedure: str
-    detect_s: int
-    isolate_s: int
-    restore_s: int
-    verify_s: int
     inject: Callable[[Path], None]
     recover: Callable[[Path], None]
-
-    @property
-    def recovery_time_s(self) -> int:
-        return self.detect_s + self.isolate_s + self.restore_s + self.verify_s
 
 
 def inject_crash(ws: Path) -> None:
@@ -170,10 +165,6 @@ FAULT_CATALOG: Final[tuple[FaultSpec, ...]] = (
         "run/crash.flag + run/inflight.json",
         "no_crash_marker",
         "重启 worker：清理 crash 标记，把 inflight 任务重放到 replayed.log",
-        2,
-        2,
-        3,
-        2,
         inject_crash,
         recover_crash,
     ),
@@ -185,10 +176,6 @@ FAULT_CATALOG: Final[tuple[FaultSpec, ...]] = (
         "run/worker.lock",
         "no_stale_lock",
         "确认无存活进程后删除残余锁文件并重启",
-        1,
-        1,
-        1,
-        1,
         inject_lock,
         recover_lock,
     ),
@@ -200,10 +187,6 @@ FAULT_CATALOG: Final[tuple[FaultSpec, ...]] = (
         "run/quota.flag",
         "quota_available",
         "清理配额阈值标记并扩容释放空间",
-        1,
-        1,
-        2,
-        1,
         inject_quota,
         recover_quota,
     ),
@@ -215,10 +198,6 @@ FAULT_CATALOG: Final[tuple[FaultSpec, ...]] = (
         "config/service.json",
         "config_readable",
         "从备份恢复上一版配置文件（RB-CONFIG）",
-        2,
-        1,
-        2,
-        1,
         inject_config_truncate,
         recover_config,
     ),
@@ -230,10 +209,6 @@ FAULT_CATALOG: Final[tuple[FaultSpec, ...]] = (
         "data/snapshot.json",
         "data_integrity",
         "执行数据层回滚（RB-DATA）：从备份恢复数据与快照",
-        3,
-        3,
-        10,
-        4,
         inject_snapshot_corrupt,
         recover_data,
     ),
@@ -245,10 +220,6 @@ FAULT_CATALOG: Final[tuple[FaultSpec, ...]] = (
         "data/orders.jsonl",
         "data_integrity",
         "执行数据层回滚（RB-DATA）：从备份恢复并核对 240 行",
-        2,
-        3,
-        11,
-        4,
         inject_partial_write,
         recover_data,
     ),
@@ -260,10 +231,6 @@ FAULT_CATALOG: Final[tuple[FaultSpec, ...]] = (
         "config/service.json#degrade_mode + breaker.failure_rate_threshold",
         "config_valid",
         "执行配置层回滚（RB-CONFIG）：恢复上一版合法配置",
-        2,
-        2,
-        3,
-        2,
         inject_flag_misconfig,
         recover_config,
     ),
@@ -275,10 +242,6 @@ FAULT_CATALOG: Final[tuple[FaultSpec, ...]] = (
         "config/service.json#api_key_ref",
         "key_present",
         "执行配置层回滚（RB-CONFIG）：恢复 api_key_ref 占位引用",
-        1,
-        1,
-        2,
-        1,
         inject_key_missing,
         recover_config,
     ),
@@ -290,10 +253,6 @@ FAULT_CATALOG: Final[tuple[FaultSpec, ...]] = (
         "models/registry.json#active",
         "model_registry_ok",
         "执行模型层回滚（RB-MODEL）：注册表与产物回到备份版本",
-        3,
-        2,
-        8,
-        3,
         inject_model_version_mismatch,
         recover_model,
     ),
@@ -305,10 +264,6 @@ FAULT_CATALOG: Final[tuple[FaultSpec, ...]] = (
         "models/artifacts/m-2.1.0.bin",
         "model_registry_ok",
         "执行模型层回滚（RB-MODEL）：从备份恢复产物并校验 sha256",
-        2,
-        2,
-        9,
-        3,
         inject_artifact_missing,
         recover_model,
     ),
@@ -317,18 +272,25 @@ FAULT_CATALOG: Final[tuple[FaultSpec, ...]] = (
 
 # @impl M01.F01.I02
 def run_drill(spec: FaultSpec) -> dict[str, object]:
-    """在独立临时工作区真实执行：初始化 -> 注入 -> 检测 -> 恢复 -> 校验。"""
+    """在独立临时工作区真实执行：初始化 -> 注入 -> 检测 -> 恢复 -> 校验，并墙钟计时。"""
     with tempfile.TemporaryDirectory() as tmp:
         ws = Path(tmp) / "ws"
+        t0 = time.perf_counter()
         workspace.init_workspace(ws)
         workspace.create_backup(ws)
         baseline = workspace.GatewayService(ws).health()
         spec.inject(ws)
         broken = workspace.GatewayService(ws).health()
+        detect_s = time.perf_counter() - t0
         detected = (not broken.healthy) and spec.expected_signal in broken.failed_checks
+        t_restore = time.perf_counter()
         spec.recover(ws)
+        restore_s = time.perf_counter() - t_restore
+        t_verify = time.perf_counter()
         recovered = workspace.GatewayService(ws).health()
         rows_after = workspace.count_rows(ws)
+        verify_s = time.perf_counter() - t_verify
+        total_s = time.perf_counter() - t0
         return {
             "fault_id": spec.fault_id,
             "layer": spec.layer,
@@ -342,23 +304,43 @@ def run_drill(spec: FaultSpec) -> dict[str, object]:
             "detected": detected,
             "recovered": recovered.healthy and rows_after == workspace.ORDER_ROWS,
             "rows_after": rows_after,
-            "recovery_time_s": spec.recovery_time_s,
+            "recovery_time_s": round(total_s, 6),
             "recovery_steps": {
-                "detect_s": spec.detect_s,
-                "isolate_s": spec.isolate_s,
-                "restore_s": spec.restore_s,
-                "verify_s": spec.verify_s,
+                "detect_s": round(detect_s, 6),
+                "restore_s": round(restore_s, 6),
+                "verify_s": round(verify_s, 6),
             },
+            "timing": {"clock": "time.perf_counter", "unit": "s", "measured": True},
         }
 
 
+def _measured_seconds(row: dict[str, object]) -> float:
+    value = row.get("recovery_time_s")
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        raise TypeError("recovery_time_s 必须是数值")
+    return float(value)
+
+
 def fault_report() -> dict[str, object]:
-    """生成 ch22 读数：10 类故障清单、逐类恢复时间与分层汇总。"""
+    """生成 ch22 读数：10 类故障清单、逐类墙钟恢复时间与分层汇总。"""
     rows = [run_drill(spec) for spec in FAULT_CATALOG]
     total = len(FAULT_CATALOG)
     detected = sum(1 for row in rows if row["detected"] is True)
     recovered = sum(1 for row in rows if row["recovered"] is True)
-    times = [spec.recovery_time_s for spec in FAULT_CATALOG]
+    flat_columns = ["fault_id", "layer", "detected", "recovered", "recovery_time_s"]
+    flat_rows: list[dict[str, object]] = [
+        {
+            "fault_id": row["fault_id"],
+            "layer": row["layer"],
+            "detected": row["detected"],
+            "recovered": row["recovered"],
+            "recovery_time_s": row["recovery_time_s"],
+        }
+        for row in rows
+    ]
+    times = [_measured_seconds(row) for row in rows]
+    frame = pd.DataFrame(flat_rows, columns=flat_columns)
+    time_by_layer = frame.groupby("layer")["recovery_time_s"].mean()
     layer_rows: list[dict[str, object]] = []
     for layer in FAULT_LAYERS:
         specs = [spec for spec in FAULT_CATALOG if spec.layer == layer]
@@ -366,7 +348,6 @@ def fault_report() -> dict[str, object]:
         layer_recovered = sum(
             1 for row in rows if row["layer"] == layer and row["recovered"] is True
         )
-        layer_times = [spec.recovery_time_s for spec in specs]
         layer_rows.append(
             {
                 "layer": layer,
@@ -374,7 +355,7 @@ def fault_report() -> dict[str, object]:
                 "fault_ids": [spec.fault_id for spec in specs],
                 "detected": layer_detected,
                 "recovered": layer_recovered,
-                "mean_recovery_time_s": round(sum(layer_times) / len(layer_times), 6),
+                "mean_recovery_time_s": round(float(time_by_layer.loc[layer]), 6),
             }
         )
     return {
@@ -390,14 +371,19 @@ def fault_report() -> dict[str, object]:
             "detection_rate": round(detected / total, 6),
             "recovered": recovered,
             "recovery_rate": round(recovered / total, 6),
-            "mean_recovery_time_s": round(sum(times) / len(times), 6),
-            "min_recovery_time_s": min(times),
-            "max_recovery_time_s": max(times),
-            "total_recovery_time_s": sum(times),
-            "time_model": (
-                "确定性步骤耗时模型（detect_s + isolate_s + restore_s + verify_s，非墙钟测量）"
-            ),
+            "mean_recovery_time_s": round(float(frame["recovery_time_s"].mean()), 6),
+            "min_recovery_time_s": round(min(times), 6),
+            "max_recovery_time_s": round(max(times), 6),
+            "total_recovery_time_s": round(sum(times), 6),
+            "time_model": "真实墙钟计时（time.perf_counter，单次实测；非确定性）",
+            "timing": {
+                "clock": "time.perf_counter",
+                "unit": "s",
+                "measured": True,
+                "deterministic": False,
+            },
         },
+        "parquet_roundtrip": tabular.parquet_roundtrip(flat_rows, flat_columns),
         "execution_script": (
             "scripts/run_fault_drill.py（对本地临时工作区真实执行注入→检测→恢复→校验）"
         ),

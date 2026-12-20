@@ -38,8 +38,7 @@
       "name": "测试",
       "cmd": [
         "python",
-        "-m",
-        "pytest",
+        "scripts/run_pytest.py",
         "-q",
         "--tb=short"
       ],
@@ -48,8 +47,7 @@
   },
   "trace_cmd": [
     "python",
-    "-m",
-    "pytest",
+    "scripts/run_pytest.py",
     "--collect-only",
     "-q",
     "-p",
