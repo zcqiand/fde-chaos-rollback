@@ -2,11 +2,11 @@
   "_schema": "code-suite-handoff v1",
   "_note": "写书的事实底，非逐字引用源。book 引用该 tag 的终态文件(带 source=)；此清单供作者对账建造顺序。",
   "project": "fde-chaos-rollback",
-  "tag": "v0.1.0-20261219",
+  "tag": "v0.2.0-20261220",
   "stack": "python",
   "gate_proof": {
-    "tag": "v0.1.0-20261219",
-    "checked_at": "2026-12-19T15:30:19+00:00",
+    "tag": "v0.2.0-20261220",
+    "checked_at": "2026-12-20T02:05:00+00:00",
     "verified": true,
     "all_green": true,
     "method": "gate.py --all",
@@ -86,7 +86,8 @@
       "tests": [
         "tests/test_ch22_faults.py::test_every_fault_detected_and_recovered",
         "tests/test_ch22_faults.py::test_layer_summary_and_execution_script_metadata",
-        "tests/test_ch22_faults.py::test_fault_report_is_deterministic"
+        "tests/test_ch22_faults.py::test_fault_report_includes_parquet_roundtrip",
+        "tests/test_ch22_faults.py::test_fault_report_structure_stable_and_timing_measured"
       ]
     },
     {
@@ -101,7 +102,7 @@
       "tests": [
         "tests/test_ch23_rollback.py::test_rollback_drills_all_succeed_without_data_loss",
         "tests/test_ch23_rollback.py::test_layer_recovery_times",
-        "tests/test_ch23_rollback.py::test_rollback_report_is_deterministic"
+        "tests/test_ch23_rollback.py::test_rollback_report_includes_parquet_and_stable_structure"
       ]
     },
     {
